@@ -5,6 +5,7 @@ from contextlib import closing
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
+from .dreaming import run_dream
 from .core import FIXTURES, collect, connect, evaluate, report, transition
 
 
@@ -27,6 +28,8 @@ def main():
     subs = parser.add_subparsers(dest="command", required=True)
     for command in ("demo", "collect", "report", "evaluate", "rollback"):
         subs.add_parser(command)
+    dream = subs.add_parser("dream")
+    dream.add_argument("--limit", type=int, choices=(1, 2, 3), default=3)
     subs.add_parser("promote").add_argument("--approve", action="store_true")
     args = parser.parse_args()
     try:
@@ -36,6 +39,8 @@ def main():
             with closing(connect(args.db)) as db:
                 if args.command == "collect":
                     value = collect(db, iter(lambda: sys.stdin.readline(1025), ""))
+                elif args.command == "dream":
+                    value = run_dream(db, limit=args.limit)
                 elif args.command == "report":
                     value = report(db)
                 elif args.command == "evaluate":
