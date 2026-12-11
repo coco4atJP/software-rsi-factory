@@ -1,10 +1,13 @@
 import argparse
 import json
 import sys
+import time
 from contextlib import closing
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
+from .board import import_harness, read_board
+from .swarm import plan
 from .dreaming import run_dream
 from .core import FIXTURES, collect, connect, evaluate, report, transition
 
@@ -31,6 +34,18 @@ def main():
     dream = subs.add_parser("dream")
     dream.add_argument("--limit", type=int, choices=(1, 2, 3), default=3)
     subs.add_parser("promote").add_argument("--approve", action="store_true")
+    swarm = subs.add_parser("swarm-plan")
+    swarm.add_argument("--harness", type=Path, required=True)
+    swarm.add_argument("--repo", type=Path, required=True)
+    swarm.add_argument("--task", required=True)
+    sync = subs.add_parser("swarm-import")
+    sync.add_argument("log", type=Path)
+    sync.add_argument("--run")
+    board = subs.add_parser("board")
+    board.add_argument("--run")
+    board.add_argument("--after", type=int, default=0)
+    board.add_argument("--follow", action="store_true")
+    board.add_argument("--source-log", type=Path)
     args = parser.parse_args()
     try:
         if args.command == "demo":
@@ -41,6 +56,27 @@ def main():
                     value = collect(db, iter(lambda: sys.stdin.readline(1025), ""))
                 elif args.command == "dream":
                     value = run_dream(db, limit=args.limit)
+                elif args.command == "swarm-plan":
+                    value = plan(db, harness=args.harness, workspace=args.repo, task=args.task)
+                elif args.command == "swarm-import":
+                    value = import_harness(db, args.log, run=args.run)
+                elif args.command == "board":
+                    after = args.after
+                    board_run = args.run if args.run is not None else (
+                        args.source_log.parent.name if args.source_log is not None else None
+                    )
+                    while True:
+                        if args.source_log is not None:
+                            if args.source_log.exists() or not args.follow:
+                                import_harness(db, args.source_log, run=board_run)
+                        value = read_board(db, run=board_run, after=after)
+                        if not args.follow:
+                            break
+                        for event in value:
+                            print(json.dumps(event, ensure_ascii=False), flush=True)
+                            after = event["seq"]
+                        if len(value) < 200:
+                            time.sleep(1)
                 elif args.command == "report":
                     value = report(db)
                 elif args.command == "evaluate":
@@ -48,7 +84,9 @@ def main():
                 else:
                     value = transition(db, args.command, approved=getattr(args, "approve", False))
         print(json.dumps(value, ensure_ascii=False, indent=2))
-    except ValueError as exc:
+    except KeyboardInterrupt:
+        return
+    except (ValueError, OSError) as exc:
         parser.exit(2, f"error: {exc}\n")
 
 

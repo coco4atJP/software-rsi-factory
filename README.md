@@ -54,3 +54,22 @@ python -m factory --db local.sqlite3 dream --limit 3
 ```
 
 手動で起動する別ラインです。実ユーザーの報告が無くても、組み込みの合成ケースを試し、見つけた分類漏れをローカルDBへ重複なく記録します。結果は通常の製品Issue候補へ混ぜず、設定変更や外部送信も行いません。
+
+
+## Swarm Harness と共有ボード
+
+FactoryとSwarm Harnessを別々にチェックアウトし、信頼済みのローカルコピーを渡します。Node.js 20以上。ハーネスやモデルは自動でインストールされません。
+
+```sh
+# 実行席の確認のみ。モデルを起動せず、結果をボードに書く
+python -m factory swarm-plan --harness ../swarm-harness/swarm-run.mjs --repo . --task "Review tests"
+# 同じDBを使う別ターミナルで、ボードを確認・追跡
+python -m factory board
+python -m factory board --run RUN_ID --follow
+# 外で起動したSwarm Harnessのログを取り込む（一回）
+python -m factory swarm-import /path/to/RUN_ID/board.jsonl
+# 実行中ログを追跡しながら取り込む
+python -m factory board --source-log /path/to/RUN_ID/board.jsonl --follow
+```
+
+`--db` で同じローカルDBを指定すれば参加プロセスが同じボードを読めます。リモートサーバーやブラウザUIではありません。作業開始、担当、リトライ、検証結果などを取り込みます。タスク原文、プロンプト、コマンド出力はボードへ移しません。ただし元のHarnessには保存される場合があるため、タスクやレーン名に秘密・個人情報を入れないでください。再取り込みは重複を作らず、書きかけの最終行は次に回します。Factory自身からの実モデル実行・自動マージ・リリースはまだ有効にしていません。
