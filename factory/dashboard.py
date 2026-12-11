@@ -13,7 +13,7 @@ def snapshot(path):
     try:
         db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True, timeout=1)
     except sqlite3.OperationalError:
-        return {"heartbeat": None, "last_dream": None, "import_errors": 0, "issues": {}, "events": []}
+        return {"heartbeat": None, "last_dream": None, "import_errors": 0, "issues": {}, "feedback_ports": {}, "events": []}
     with closing(db):
         tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         state = (db.execute("SELECT heartbeat,last_dream,import_errors FROM runtime_state WHERE id=1")
@@ -23,8 +23,11 @@ def snapshot(path):
         ).fetchall() if "swarm_board" in tables else []
         issues = (dict(db.execute("SELECT state,COUNT(*) FROM factory_issues GROUP BY state"))
                   if "factory_issues" in tables else {})
+        ports = (dict(db.execute("SELECT port,COUNT(*) FROM feedback_receipts "
+                                 "GROUP BY port ORDER BY COUNT(*) DESC,port LIMIT 24"))
+                 if "feedback_receipts" in tables else {})
         beat, dream, errors = state or (None, None, 0)
-        return {"heartbeat": beat, "last_dream": dream, "import_errors": errors, "issues": issues,
+        return {"heartbeat": beat, "last_dream": dream, "import_errors": errors, "issues": issues, "feedback_ports": ports,
                 "events": [{"at": at, "run": run, "event": event, "details": json.loads(details)}
                            for at, run, event, details in rows]}
 
@@ -41,6 +44,7 @@ def render(state, now):
                        if k in event["details"]),
         )) + "</tr>" for event in state["events"]
     ) or '<tr><td colspan="4">イベントはまだありません</td></tr>'
+    ports = " · ".join(f"{html.escape(name)} {count}" for name, count in state["feedback_ports"].items())
     return f"""<!doctype html><html lang="ja"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="5">
 <title>Software RSI Factory</title>
@@ -55,6 +59,7 @@ td,th{{text-align:left;padding:.8rem;border-bottom:1px solid #314345}}td{{font: 
 <article>Dreaming · 合成プローブ<strong>{clock(state["last_dream"])}</strong></article>
 <article>ローカル Issue<strong>分類待ち {state["issues"].get("needs-triage", 0)} · 要調査 {state["issues"].get("investigate", 0)}</strong></article>
 <article>読めなかったボード<strong>{state["import_errors"]}</strong></article></section>
+<h2>窓口別の報告</h2><p>{ports or "報告はまだありません"}</p>
 <h2>最近の実行イベント</h2><div class="table"><table><thead><tr>
 <th>時刻 (UTC)</th><th>Run</th><th>イベント</th><th>詳細</th></tr></thead><tbody>{rows}</tbody></table></div></main></html>"""
 

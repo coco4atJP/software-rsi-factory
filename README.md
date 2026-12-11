@@ -77,3 +77,7 @@ python -m factory board --source-log /path/to/RUN_ID/board.jsonl --follow
 ## VM常駐とダッシュボード
 
 Factory常駐と人向けダッシュボードは別プロセスです。VMへの配置、SSH経由の閲覧、停止手順は [運用ガイド](docs/vm.md) を参照。自動 Swarm 起動ではなく、構造化フィードバックのローカル Issue 化、既存の Harness 実行の観測、合成 Dreaming が対象です。
+
+## 製品からの報告を試す
+
+[後付けの手順とローカルデモ](docs/integration.md)。画面ごとの報告窓口から、別プロセスのダッシュボードまでの動作を試せます。

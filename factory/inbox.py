@@ -3,7 +3,8 @@ import hashlib
 import json
 import time
 
-from .core import current, report
+from .core import current, key as symptom_key, report
+from .lanes import BaselineDecisionModel, triage
 
 
 def setup(db):
@@ -28,6 +29,20 @@ def sync_issues(db, now=None):
         if db.execute("SELECT event_count,last_row,policy FROM inbox_cursor WHERE id=1").fetchone() == cursor:
             return 0
         records = report(db)
+        # A single explicit report becomes a triageable issue, without treating it as a proven defect.
+        known = {(row["area"], row["code"]) for row in records["product_candidates"]}
+        counts = {}
+        explicit = set()
+        for area, code, source, count in db.execute(
+                "SELECT area,code,source,COUNT(*) FROM events WHERE source!='interaction' GROUP BY area,code,source"):
+            signature = symptom_key(cursor[2], area, code)
+            counts[signature] = counts.get(signature, 0) + count
+            if source == "human":
+                explicit.add(signature)
+        for area, code in sorted(explicit - known):
+            records["product_candidates"].append(
+                triage({"area": area, "code": code, "count": counts[(area, code)]}, BaselineDecisionModel())
+            )
         changes = 0
         active = set()
         for kind, rows in (

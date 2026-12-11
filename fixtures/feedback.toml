@@ -1,0 +1,16 @@
+product = "example-editor"
+
+[ports.save]
+area = "editor"
+label = "保存で困ったことを報告"
+[ports.save.reasons]
+save-failed = "保存できなかった"
+draft-lost = "保存した内容が見つからない"
+action-hard-to-find = "保存する場所が分からなかった"
+
+[ports.export]
+area = "export"
+label = "書き出しで困ったことを報告"
+[ports.export.reasons]
+export-failed = "書き出せなかった"
+format-unavailable = "必要な形式を選べなかった"

@@ -52,6 +52,11 @@ def main():
     runtime.add_argument("--dream-interval", type=int, default=0, metavar="SECONDS")
     dash = subs.add_parser("dashboard", help="serve the private read-only dashboard")
     dash.add_argument("--port", type=int, default=8787)
+    feedback = subs.add_parser("feedback", help="ingest one structured user report on stdin")
+    feedback.add_argument("--manifest", type=Path, required=True)
+    preview = subs.add_parser("feedback-demo", help="run a local example product")
+    preview.add_argument("--port", type=int, default=8790)
+    subs.add_parser("issues", help="list local Factory issues")
     args = parser.parse_args()
     try:
         if args.command == "serve":
@@ -62,12 +67,34 @@ def main():
             from .dashboard import serve
             serve(args.db, args.port)
             return
+        if args.command == "feedback-demo":
+            from .feedback_demo import serve
+            serve(args.db, args.port)
+            return
         if args.command == "demo":
             value = demo()
         else:
             with closing(connect(args.db)) as db:
                 if args.command == "collect":
                     value = collect(db, iter(lambda: sys.stdin.readline(1025), ""))
+                elif args.command == "feedback":
+                    from .feedback import accept, load_manifest
+                    raw = sys.stdin.buffer.read(1025)
+                    if len(raw) > 1024:
+                        raise ValueError("feedback report exceeds size limit")
+                    try:
+                        payload = json.loads(raw)
+                    except (ValueError, RecursionError):
+                        raise ValueError("invalid feedback JSON") from None
+                    value = accept(db, load_manifest(args.manifest), payload)
+                elif args.command == "issues":
+                    from .inbox import setup
+                    setup(db)
+                    value = [dict(zip(("id", "kind", "area", "code", "state", "evidence"), row))
+                             for row in db.execute(
+                                 "SELECT id,kind,area,code,state,evidence FROM factory_issues "
+                                 "WHERE state != 'inactive' ORDER BY updated_at DESC,id LIMIT 100"
+                             )]
                 elif args.command == "dream":
                     value = run_dream(db, limit=args.limit)
                 elif args.command == "swarm-plan":

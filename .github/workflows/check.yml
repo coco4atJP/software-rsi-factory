@@ -10,5 +10,5 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -v
-      - run: node --test tests/browser-friction.test.mjs
+      - run: node --test tests/*.test.mjs
       - run: python3 -m factory demo > /dev/null
