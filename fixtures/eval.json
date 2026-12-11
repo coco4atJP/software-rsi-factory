@@ -1,0 +1,7 @@
+[
+  {"name":"duplicate-checkout","left":["checkout","network-timeout"],"right":["checkout","request-timeout"],"same":true},
+  {"name":"duplicate-import","left":["import","network-timeout"],"right":["import","request-timeout"],"same":true},
+  {"name":"distinct-cause","left":["search","request-timeout"],"right":["search","index-timeout"],"same":false},
+  {"name":"distinct-area","left":["search","network-timeout"],"right":["export","request-timeout"],"same":false},
+  {"name":"existing-repeat","left":["settings","save-failed"],"right":["settings","save-failed"],"same":true}
+]

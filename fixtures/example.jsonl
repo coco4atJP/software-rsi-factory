@@ -1,0 +1,6 @@
+{"event_id":"demo-01","source":"runtime","area":"checkout","code":"request-timeout"}
+{"event_id":"demo-02","source":"runtime","area":"checkout","code":"network-timeout"}
+{"event_id":"demo-03","source":"human","area":"checkout","code":"request-timeout"}
+{"event_id":"demo-04","source":"runtime","area":"editor","code":"save-failed"}
+{"event_id":"demo-05","source":"interaction","area":"checkout","code":"repeated-press"}
+{"event_id":"demo-06","source":"interaction","area":"checkout","code":"repeated-press"}
