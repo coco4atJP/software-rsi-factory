@@ -50,7 +50,7 @@ def collect(db, stream):
             not isinstance(event, dict)
             or set(event) != set(FIELDS)
             or any(not isinstance(event[k], str) or not TOKEN.fullmatch(event[k]) for k in FIELDS)
-            or event["source"] not in ("runtime", "human", "interaction")
+            or event["source"] not in ("runtime", "human", "interaction", "review")
             or (event["source"] == "interaction" and event["code"] not in ("repeated-press", "blocked-action"))
         ):
             raise ValueError(f"line {i}: invalid event schema")

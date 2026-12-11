@@ -1,0 +1,23 @@
+[Unit]
+Description=Software RSI Factory private observatory
+After=factory.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=software-factory-view
+Group=software-factory
+WorkingDirectory=/opt/software-rsi-factory
+ExecStart=/usr/bin/python3 -B -m factory --db /var/lib/software-rsi-factory/factory.sqlite3 dashboard --port 8787
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+InaccessiblePaths=-/var/lib/software-rsi-factory/runs
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

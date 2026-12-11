@@ -1,0 +1,24 @@
+[Unit]
+Description=Software RSI Factory observation and shadow evaluation
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=software-factory
+Group=software-factory
+WorkingDirectory=/opt/software-rsi-factory
+StateDirectory=software-rsi-factory
+StateDirectoryMode=0750
+ExecStart=/usr/bin/python3 -B -m factory --db /var/lib/software-rsi-factory/factory.sqlite3 serve --runs /var/lib/software-rsi-factory/runs --dream-interval 3600
+Restart=on-failure
+RestartSec=5
+UMask=0027
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+PrivateTmp=true
+PrivateNetwork=true
+
+[Install]
+WantedBy=multi-user.target

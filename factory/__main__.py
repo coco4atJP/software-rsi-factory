@@ -46,8 +46,22 @@ def main():
     board.add_argument("--after", type=int, default=0)
     board.add_argument("--follow", action="store_true")
     board.add_argument("--source-log", type=Path)
+    runtime = subs.add_parser("serve", help="observe local runs continuously")
+    runtime.add_argument("--runs", type=Path, required=True)
+    runtime.add_argument("--poll-seconds", type=int, default=2)
+    runtime.add_argument("--dream-interval", type=int, default=0, metavar="SECONDS")
+    dash = subs.add_parser("dashboard", help="serve the private read-only dashboard")
+    dash.add_argument("--port", type=int, default=8787)
     args = parser.parse_args()
     try:
+        if args.command == "serve":
+            from .runtime import serve
+            serve(args.db, args.runs, args.poll_seconds, args.dream_interval)
+            return
+        if args.command == "dashboard":
+            from .dashboard import serve
+            serve(args.db, args.port)
+            return
         if args.command == "demo":
             value = demo()
         else:
