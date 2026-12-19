@@ -1,0 +1,24 @@
+[Unit]
+Description=Software RSI Factory authenticated proxy observatory (aggregate-only)
+After=factory.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=software-factory-view
+Group=software-factory
+EnvironmentFile=/etc/software-rsi-factory/dashboard-proxy.env
+WorkingDirectory=/opt/software-rsi-factory
+ExecStart=/opt/software-rsi-factory/factory --db /var/lib/software-rsi-factory/factory-rust.sqlite3 dashboard --port 8788 --proxy-host ${FACTORY_PROXY_HOST} --proxy-user ${FACTORY_PROXY_USER}
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+InaccessiblePaths=-/var/lib/software-rsi-factory/runs
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

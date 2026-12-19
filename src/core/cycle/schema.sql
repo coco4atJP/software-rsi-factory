@@ -1,0 +1,47 @@
+CREATE TABLE IF NOT EXISTS cycle_status(id INTEGER PRIMARY KEY CHECK(id=1),summary TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS cycle_sensors(probe TEXT PRIMARY KEY,failed INTEGER NOT NULL,seq INTEGER NOT NULL,event TEXT);
+CREATE TABLE IF NOT EXISTS cycle_browser_runs(
+    id INTEGER PRIMARY KEY,at INTEGER NOT NULL,probe TEXT NOT NULL,area TEXT NOT NULL,code TEXT NOT NULL,
+    state TEXT NOT NULL,detail TEXT NOT NULL,event_id TEXT
+);
+CREATE TABLE IF NOT EXISTS cycle_evidence(
+    id INTEGER PRIMARY KEY,at INTEGER NOT NULL,source TEXT NOT NULL,area TEXT NOT NULL,code TEXT NOT NULL,
+    evidence TEXT NOT NULL UNIQUE,detail TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cycle_changes(
+    digest TEXT PRIMARY KEY,at INTEGER NOT NULL,target TEXT NOT NULL,slot TEXT NOT NULL,
+    previous TEXT NOT NULL,proposed TEXT NOT NULL,evidence TEXT NOT NULL,assessment TEXT NOT NULL,
+    status TEXT NOT NULL,reason TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cycle_revisions(
+    version INTEGER PRIMARY KEY,target TEXT NOT NULL,slot TEXT NOT NULL,value TEXT NOT NULL,
+    digest TEXT NOT NULL,action TEXT NOT NULL,at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cycle_revision_key ON cycle_revisions(target,slot,version);
+CREATE TABLE IF NOT EXISTS cycle_jobs(
+    job TEXT PRIMARY KEY,area TEXT NOT NULL,code TEXT NOT NULL,state TEXT NOT NULL,
+    attempts INTEGER NOT NULL,previous TEXT NOT NULL,receipt TEXT,at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cycle_attempts(
+    job TEXT NOT NULL,n INTEGER NOT NULL,persona TEXT NOT NULL,outcome TEXT NOT NULL,
+    detail TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(job,n)
+);
+CREATE TABLE IF NOT EXISTS cycle_designs(
+    id TEXT PRIMARY KEY,probe TEXT NOT NULL,evidence TEXT NOT NULL,prior TEXT NOT NULL,
+    proposed TEXT,at INTEGER NOT NULL,tries INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS cycle_sources(
+    evidence TEXT PRIMARY KEY,tries INTEGER NOT NULL,source TEXT,at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cycle_source_cutoff(id INTEGER PRIMARY KEY CHECK(id=1),seq INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS cycle_checkpoints(
+    id INTEGER PRIMARY KEY,at INTEGER NOT NULL,point TEXT NOT NULL,
+    permitted INTEGER NOT NULL CHECK(permitted IN(0,1)),snapshot TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cycle_checkpoints_at ON cycle_checkpoints(at);
+CREATE TABLE IF NOT EXISTS cycle_runtime_trials(
+    evidence TEXT NOT NULL, design TEXT NOT NULL, at INTEGER NOT NULL,
+    PRIMARY KEY(evidence,design)
+);
+CREATE TABLE IF NOT EXISTS cycle_runtime_cutoff(id INTEGER PRIMARY KEY CHECK(id=1),seq INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS cycle_runtime_scan(route TEXT PRIMARY KEY,failed INTEGER NOT NULL);

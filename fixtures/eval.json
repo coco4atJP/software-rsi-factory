@@ -3,5 +3,6 @@
   {"name":"duplicate-import","left":["import","network-timeout"],"right":["import","request-timeout"],"same":true},
   {"name":"distinct-cause","left":["search","request-timeout"],"right":["search","index-timeout"],"same":false},
   {"name":"distinct-area","left":["search","network-timeout"],"right":["export","request-timeout"],"same":false},
-  {"name":"existing-repeat","left":["settings","save-failed"],"right":["settings","save-failed"],"same":true}
+  {"name":"existing-repeat","left":["settings","save-failed"],"right":["settings","save-failed"],"same":true},
+  {"name":"distinct-save-error","left":["export","save-failed"],"right":["export","network-timeout"],"same":false}
 ]

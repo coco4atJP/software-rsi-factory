@@ -1,0 +1,29 @@
+[Unit]
+Description=Factory sample product: report to local staging
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=software-factory
+Group=software-factory
+WorkingDirectory=/opt/software-rsi-factory
+StateDirectory=software-rsi-factory-pilot
+StateDirectoryMode=0700
+ExecStart=/opt/software-rsi-factory/factory --db /var/lib/software-rsi-factory-pilot/pilot.sqlite3 pilot-serve --reproducer /opt/software-rsi-factory/workers/basket_solver.py --proposer /opt/software-rsi-factory/workers/basket_solver.py --staging-dir /var/lib/software-rsi-factory-pilot/staging
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+PrivateTmp=true
+PrivateNetwork=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+TasksMax=32
+MemoryMax=384M
+
+[Install]
+WantedBy=multi-user.target

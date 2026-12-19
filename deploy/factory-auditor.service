@@ -1,0 +1,31 @@
+[Unit]
+Description=Independent read-only audit of the Factory ledger
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=software-factory-auditor
+Group=software-factory
+WorkingDirectory=/opt/software-rsi-factory
+StateDirectory=factory-auditor
+StateDirectoryMode=0750
+ExecStart=/opt/software-rsi-factory/factory-auditor --db /var/lib/software-rsi-factory/factory-rust.sqlite3 --control /etc/software-rsi-factory/monitor --permit /var/lib/factory-auditor/permit.json --interval 60
+Restart=on-failure
+RestartSec=5
+UMask=0027
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=256M
+TasksMax=8
+
+[Install]
+WantedBy=multi-user.target

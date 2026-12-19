@@ -1,0 +1,10 @@
+{
+  "name": "factory-agent-tester",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@msgpack/msgpack": "3.1.2",
+    "playwright": "1.62.1",
+    "ws": "8.18.3"
+  }
+}

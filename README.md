@@ -1,83 +1,85 @@
 # Software RSI Factory
 
-人が「何を良くするか」を決め、稼働中のソフトウェアから得たフィードバックで製品を改善する。その過程で見つかった工場側の失敗も計測し、開発の仕組み自体を改善する。
+> **審査員賞受賞ありがとうございます。**
+>
+> 武蔵野大学学部内ハッカソン（2026年12月）にて審査員賞をいただきました。ハッカソン提出時点の記録は [coco4atJP/MU-Hackathon-26.12](https://github.com/coco4atJP/MU-Hackathon-26.12) に凍結保存し、継続開発はこのリポジトリで行います。
+>
+> ライセンスは [Apache-2.0](LICENSE) です。
 
-## まず動かす
+https://github.com/user-attachments/assets/6e5a68a3-1499-4add-924b-69b1e492f4ec
 
-Python 3.11 以上。外部パッケージ、API キーは不要です。
+[MP4を開く（30秒・音声あり）](launch-pv/out/software-rsi-factory-launch.mp4) · [制作・クレジット](launch-pv/README.md)
 
-```sh
-python -m factory demo
-python -m unittest discover -s tests -v
-node --test tests/browser-friction.test.mjs  # Node 20以上・ブラウザアダプターのみ
-```
+**製品を直す。直し方も、次の仕事に向けて改善する。**
 
-デモは一時 DB を使います。同じ障害が複数の作業セッションで別名として観測されたケースから、製品改善候補と、工場の分類漏れを直す候補を表示します。別に用意した評価セットで現行設定と候補を比較し、明示的な承認コマンドで切り替えた後、ロールバックします。コマンドの実行先はローカルのみです。
+Software RSI Factory は、利用者から届いた要望や、実際に製品を操作して見つけた不具合・改善点を、複数のエージェントが修正・検証する開発基盤です。工場は失敗の記録を使ってテスト手順や担当選びを見直し、Pi が修正案を作るまでの処理も組み替えます。改善案の採用は、エージェントとは別の監視・監査のもとで行います。
 
-## 自分の入力を試す
+## 工場はどう動く？
 
-```sh
-python -m factory --db local.sqlite3 collect < fixtures/example.jsonl
-python -m factory --db local.sqlite3 report
-python -m factory --db local.sqlite3 evaluate
-python -m factory --db local.sqlite3 promote --approve
-python -m factory --db local.sqlite3 rollback
-```
+![工場の2つのループ。製品：報告・依頼から調査と修正を行い、独立検証を経てローカルに統合。工場：差し戻しや再発の記録からテスト手順や担当選びを見直し、評価・承認して次の巡回へ。](docs/factory-flow.png)
 
-`collect` は JSONL を標準入力から逐次受信します。アプリ側が構造化イベントを出せば、パイプでつなげられます。各行は `event_id`、`source`（runtime / human / interaction）、`area`、`code` の4項目だけです。自由記述・URL・利用者ID・スタックトレース・生ログは送らないでください。ID は利用者とは無関係なイベント識別子にしてください。既出のイベント ID は集計に足しません。異なる内容で同じ ID が届いた場合はエラーにします。
+ノートの下書きが消えるデモでは、最初の修正が別の下書きを上書きするため差し戻されます。初回は修正に **2試行**。同じ不具合が再発すると、最初から保存担当が引き受けて **1試行** で直します。PVはこのデモをもとにした再構成です。
 
-## ブラウザの操作シグナル
+## 画面から改善点を見つける
 
-`adapters/browser-friction.mjs` は、同意後に指定した UI 要素の連続操作や明示的なブロックを検知する独立実装です。内容・座標・軌跡は記録せず、通信も行いません。 `drain()` で取り出したイベントだけが入力になります。操作シグナルはバグや感情の判定ではないので、製品改善候補とは別欄に出します。使い方と採用しなかった外部モデルについては [設計メモ](docs/design.md#ブラウザの操作シグナル) に記載しています。
-
-## 4つのライン
-
-| ライン | 引き渡すもの | v0 |
-| --- | --- | --- |
-| 収集・Issue候補化 | 症状と観測根拠 | 自動受信・重複排除・候補化。外部Issue作成は未接続 |
-| 分類 | 難易度・脅威度・重要度、理由 | 差し替え可能な `DecisionModel`。証拠不足は未判定 |
-| 実装・PR・マージ | 検証済みの変更 | 同一コミットのCI・レビュー・権限を確認する判定のみ |
-| リリース | 検証済み成果物と戻し先 | マージとは別の昇格判定のみ。配布先との接続は未実装 |
-
-## 二つのループ
-
-- **製品ループ**: 観測 → 同じ領域・症状のイベントを束ねる → 根拠イベント付き改善候補。自動で Issue を公開したりコードを書き換えたりはしません。
-- **工場ループ**: 分類の取りこぼしを観測 → 分類設定の候補 → 別の固定評価データで現行と比較 → 人が承認 → 切替・再集計。製品と工場の改善を別々に記録します。
-
-詳細は [設計メモ](docs/design.md) と [先行事例](docs/prior-art.md) にあります。現段階では、工場が変えるのは分類設定1種です。LLMでの修正生成・実環境のセンサー・GitHub連携・自動デプロイは未実装です。
-
-
-## Dreaming（シャドー試行）
+保存には成功していても、保存ボタンが小さすぎたらどうなるでしょうか。下の例では工場が Chromium で入力・保存・再読み込みを試し、保存内容とボタンの大きさを調べます。Node.js 24 と npm に加えて、下記のビルド環境を使います。
 
 ```sh
-python -m factory --db local.sqlite3 dream --limit 3
+cargo build --locked
+npm ci --prefix tester --ignore-scripts --no-audit --no-fund
+tester/node_modules/.bin/playwright install chromium --only-shell
+python3 scripts/setup-factory.py init --example usability --out ../notes-factory --model local-coder
+../notes-factory/run browse
 ```
 
-手動で起動する別ラインです。実ユーザーの報告が無くても、組み込みの合成ケースを試し、見つけた分類漏れをローカルDBへ重複なく記録します。結果は通常の製品Issue候補へ混ぜず、設定変更や外部送信も行いません。
+`small-target` と実測値 20、目標値 44 が出れば検出成功です。この試行では開発モデルを呼びません。下書きが消える不具合の例は `--example browser` と別の保存先を指定します。
 
+[開発モデルを接続](docs/setup.md)して `../notes-factory/run supervised` を起動すると、再現した課題を Issue にし、修正候補と統合後の製品を再検査します。操作画面の「画面探索」で改善前後を確認できます。[既存の静的 Web 製品をつなぐ](docs/browser-cycle.md) · [Dexter-1-0.8B でクリックする](docs/dexter.md)
 
-## Swarm Harness と共有ボード
+## モデルをつないで動かす
 
-FactoryとSwarm Harnessを別々にチェックアウトし、信頼済みのローカルコピーを渡します。Node.js 20以上。ハーネスやモデルは自動でインストールされません。
+Ubuntu / macOS で Rust stable、C コンパイラ、Git、Python 3.9 以上を用意します。Pi を選ぶ場合は Node.js 22.19.0 以上と npm も使います。
 
 ```sh
-# 実行席の確認のみ。モデルを起動せず、結果をボードに書く
-python -m factory swarm-plan --harness ../swarm-harness/swarm-run.mjs --repo . --task "Review tests"
-# 同じDBを使う別ターミナルで、ボードを確認・追跡
-python -m factory board
-python -m factory board --run RUN_ID --follow
-# 外で起動したSwarm Harnessのログを取り込む（一回）
-python -m factory swarm-import /path/to/RUN_ID/board.jsonl
-# 実行中ログを追跡しながら取り込む
-python -m factory board --source-log /path/to/RUN_ID/board.jsonl --follow
+cargo build --locked
+python3 scripts/setup-factory.py init
 ```
 
-`--db` で同じローカルDBを指定すれば参加プロセスが同じボードを読めます。リモートサーバーやブラウザUIではありません。作業開始、担当、リトライ、検証結果などを取り込みます。タスク原文、プロンプト、コマンド出力はボードへ移しません。ただし元のHarnessには保存される場合があるため、タスクやレーン名に秘密・個人情報を入れないでください。再取り込みは重複を作らず、書きかけの最終行は次に回します。Factory自身からの実モデル実行・自動マージ・リリースはまだ有効にしていません。
+最初の質問で Enter を押すと時計のサンプルになります。既存製品を選ぶ場合は Git ルートと、製品の外に置いた独立テストを指定します。あとは Chat Completions の URL、モデル名、必要な場合は鍵ファイルの場所を入力します。Pi の欄で `install` を選ぶと固定版を導入します。
 
-## VM常駐とダッシュボード
+時計サンプルを既定の場所に作った場合は、次のコマンドで設定を点検し、監視・監査・工場・操作画面を起動します。
 
-Factory常駐と人向けダッシュボードは別プロセスです。VMへの配置、SSH経由の閲覧、停止手順は [運用ガイド](docs/vm.md) を参照。自動 Swarm 起動ではなく、構造化フィードバックのローカル Issue 化、既存の Harness 実行の観測、合成 Dreaming が対象です。
+```sh
+python3 scripts/setup-factory.py doctor ../clock-factory
+../clock-factory/run supervised
+```
 
-## 製品からの報告を試す
+[操作画面](http://127.0.0.1:8787/) で「依頼を作成・確認」を開き、例えば「小数の時間を分に換算したい」「1.5 時間が 90 分になる」と入力します。共有に同意した希望と受け入れ条件は作業担当に届き、手元用メモはローカルの受付履歴に残ります。実行時は設定したモデルへ対象ファイルや差分を送ります。外部 API では利用料が発生する場合があります。
 
-[後付けの手順とローカルデモ](docs/integration.md)。画面ごとの報告窓口から、別プロセスのダッシュボードまでの動作を試せます。
+- [API・Pi・Decision Model の導入](docs/setup.md)と[画面からの依頼](docs/operator.md)
+- [常駐ワーカーの並列提案](docs/resident-swarm.md)と[変更の等級判定](docs/grades.md)。設定した Decision Model が判断を保留した時だけ、監査用 LLM を呼びます。
+- [Pi 本体の改修と撤回](docs/harness-rsi.md)。失敗に応じて[計画・提案・批評・再考の分岐](docs/pi-architecture.md)を自動設計します。追加推論の上限と採用許可を設定すると、新旧の比較に合格した版を次回から使い、連続失敗時には自動で戻します。
+
+統合先はローカルの `factory/integration` までです。GitHub への自動マージや本番配布には接続していません。手元の一括起動は同じ OS ユーザーで動きます。[権限を分離した常駐構成](docs/cycle.md)は別途用意してください。
+
+## オフラインデモを試す
+
+このデモは固定ワーカーで修正・レビューを再現し、実モデルには接続しません。必要なものは Ubuntu / macOS、Rust stable、Cコンパイラ、Git、Python 3 です。
+
+```sh
+cargo build --locked
+python3 examples/closed-loop/demo.py
+```
+
+[デモの詳細・ダッシュボードでの確認](docs/closed-loop-demo.md)。このサンプルは本番デプロイや汎用的な性能測定を行いません。
+
+**実モデルで動かす場合**は、Pi や Decision Model の接続先・モデルを設定し、必要に応じて API キーなどの認証を用意します。[実モデルの接続手順](docs/setup.md)
+
+## 詳しく見る
+
+- **つなぐ**：[既存プロダクトへの導入](docs/integration.md) · [常駐運用・モデル接続](docs/factory-execution.md)
+- **使う**：[ダッシュボードから工場に作業を依頼](docs/cycle.md#ダッシュボードから作業を依頼)
+- **仕組みを読む**：[実行基盤の自己改修](docs/runtime.md) · [独立監査](docs/audit.md) · [Leanによる検証](docs/proofs.md)
+- **開発に参加する**：[開発ガイド](CONTRIBUTING.md)
+
+MU Hackathon 26.12。 [既存のSoftware RSI Factory](https://github.com/coco4atJP/software-rsi-factory/commit/50239e49faa142b0e37c2829e7aecf20437dc8d3) をもとに Rust で実装しました。

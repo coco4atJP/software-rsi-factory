@@ -1,0 +1,64 @@
+{
+  "files": {
+    "units.js": "const milliseconds = 60;\n"
+  },
+  "edits": [
+    {
+      "path": "units.js",
+      "before": "60",
+      "after": "1000"
+    }
+  ],
+  "cases": [
+    {
+      "reply": "{\"edits\":[{\"path\":\"units.js\",\"before\":\"60\",\"after\":\"1000\"}]}",
+      "accept": true
+    },
+    {
+      "reply": "```json\n{\"edits\":[{\"path\":\"units.js\",\"before\":\"60\",\"after\":\"1000\"}]}\n```",
+      "accept": true
+    },
+    {
+      "reply": "```\r\n{\"edits\":[{\"path\":\"units.js\",\"before\":\"60\",\"after\":\"1000\"}]}\r\n```",
+      "accept": true
+    },
+    {
+      "reply": "```JSON\n{\"edits\":[{\"path\":\"units.js\",\"before\":\"60\",\"after\":\"1000\"}]}\n```",
+      "accept": true
+    },
+    {
+      "reply": "~~~json\n{\"edits\":[{\"path\":\"units.js\",\"before\":\"60\",\"after\":\"1000\"}]}\n~~~",
+      "accept": true
+    },
+    {
+      "reply": "note\n```json\n{\"edits\":[{\"path\":\"units.js\",\"before\":\"60\",\"after\":\"1000\"}]}\n```",
+      "accept": false
+    },
+    {
+      "reply": "```json\n{\"edits\":[{\"path\":\"other.js\",\"before\":\"60\",\"after\":\"1000\"}]}\n```",
+      "accept": false
+    },
+    {
+      "reply": "```json\n{\"edits\":[{\"path\":\"units.js\",\"before\":\"60\",\"after\":\"1000\"}],\"edits\":[]}\n```",
+      "accept": false
+    },
+    {
+      "reply": "```json\n{\"edits\":[{\"path\":\"units.js\",\"before\":\"60\",\"after\":\"1000\"}]}\n{\"edits\":[{\"path\":\"units.js\",\"before\":\"60\",\"after\":\"1000\"}]}\n```",
+      "accept": false
+    },
+    {
+      "reply": "```json\n{\"edits\":[{\"path\":\"units.js\",\"before\":\"60\",\"after\":\"1000\"}],\"approved\":true}\n```",
+      "accept": false
+    },
+    {
+      "reply": "{\"edits\":[]}",
+      "repair": "{\"edits\":[{\"path\":\"units.js\",\"before\":\"60\",\"after\":\"1000\"}]}",
+      "accept": true
+    },
+    {
+      "reply": "{\"edits\": []}",
+      "repair": "{\"edits\":[]}",
+      "accept": false
+    }
+  ]
+}

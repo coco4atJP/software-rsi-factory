@@ -1,0 +1,35 @@
+[Unit]
+Description=Software RSI Factory supervised product and feedback loop
+Requires=factory-monitor.service
+After=factory-monitor.service
+Conflicts=factory.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=software-factory
+Group=software-factory
+WorkingDirectory=/opt/software-rsi-factory
+StateDirectory=software-rsi-factory
+StateDirectoryMode=0750
+ExecStart=/opt/software-rsi-factory/factory --db /var/lib/software-rsi-factory/factory-rust.sqlite3 cycle --config /etc/software-rsi-factory/loop.json --require-watch --poll-seconds 5
+Restart=on-failure
+RestartSec=5
+UMask=0027
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadOnlyPaths=/etc/software-rsi-factory /opt/software-rsi-factory
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+IPAddressDeny=any
+IPAddressAllow=localhost
+TasksMax=128
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target

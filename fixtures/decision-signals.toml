@@ -1,0 +1,13 @@
+# Demo mapping. Map static names, never user text or identifiers.
+# `detail` is operator-written symptom text sent to the System One model.
+[[signal]]
+area = "checkout"
+code = "request-timeout"
+symptom = "request-timeout"
+detail = "Checkout request times out before payment confirmation; users cannot tell whether they were charged."
+
+[[signal]]
+area = "checkout"
+code = "network-timeout"
+symptom = "request-timeout"
+detail = "Checkout request times out before payment confirmation; users cannot tell whether they were charged."

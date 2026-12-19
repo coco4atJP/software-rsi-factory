@@ -1,0 +1,7 @@
+# A review-first configuration for the disposable example.
+# Choices for each action: "auto", "human", "deny".
+merge = "human"
+review_from = "high"
+production = "human"
+window_secs = 21600
+protected_paths = ["settings"]

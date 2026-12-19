@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+work/
+audio/sb_*.mp3
+audio/*.ogg

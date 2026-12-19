@@ -1,0 +1,113 @@
+name: Rust CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: checks (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps: &rust-ci-steps
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Build
+        run: cargo build --locked
+      - name: Test
+        run: cargo test --locked
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Install locked browser and Pi test dependencies
+        run: |
+          npm ci --prefix tester --ignore-scripts --no-audit --no-fund
+          tester/node_modules/.bin/playwright install chromium --only-shell
+          npm ci --prefix runtime/pi --omit=dev --ignore-scripts --no-audit --no-fund
+          echo "FACTORY_TEST_PI=$PWD/runtime/pi/node_modules/.bin/pi" >> "$GITHUB_ENV"
+      - name: Verify setup and supervisor shutdown on both platforms
+        run: python3 tests/setup-smoke.py
+      - name: Test browser adapters
+        # Keep independent Chromium launches from competing during cold startup.
+        run: node --test --test-concurrency=1 tests/*.test.mjs
+      - name: Verify unattended staging and restart
+        run: bash tests/pilot-service-smoke.sh "$PWD/target/debug/factory"
+      - name: Verify model endpoint contract and pilot staging
+        run: python3 tests/model-pilot-smoke.py "$PWD/target/debug/factory"
+      - name: Verify advisory decision model at the inbox
+        run: python3 tests/decision-model-smoke.py "$PWD/target/debug/factory"
+      - name: Verify external Swarm Harness contract
+        run: python3 tests/swarm-model-smoke.py "$PWD/target/debug/factory"
+      - name: Verify pinned Pi upgrade staging
+        run: python3 tests/pi-runtime-smoke.py
+      - name: Verify production release command against offline fixtures
+        run: python3 tests/release-workflow-smoke.py
+      - name: Verify existing product integration
+        run: node tests/observation-smoke.mjs
+      - name: Verify independent monitoring, learning, delivery and recurrence
+        run: |
+          python3 tests/monitor-smoke.py "$PWD/target/debug/factory-monitor"
+          python3 tests/delivery-model-smoke.py
+          python3 tests/strategy-model-smoke.py
+          python3 tests/strategy-cycle-smoke.py "$PWD/target/debug/factory"
+          python3 tests/cycle-smoke.py
+          python3 tests/cycle-models-smoke.py
+          python3 tests/cycle-service-smoke.py
+          python3 examples/closed-loop/demo.py
+      - name: Verify supervised delivery, recovery and Pi harness rollback
+        run: |
+          python3 tests/grades-smoke.py
+          python3 tests/recurrence-smoke.py
+          python3 tests/cycle-outage-smoke.py
+          python3 tests/resident-swarm-smoke.py
+          python3 tests/harness-rsi-smoke.py
+      - name: Exercise Pi graph redesign, rollback and browser-driven improvement
+        run: |
+          python3 tests/pi-architecture-smoke.py
+          python3 tests/harness-evolution-smoke.py
+          python3 tests/browser-cycle-smoke.py
+      - name: Check board claims, reorganization and independent audit
+        run: |
+          python3 tests/board-smoke.py
+          python3 tests/board-model-smoke.py
+          python3 tests/topology-smoke.py
+          python3 tests/audit-smoke.py
+      - name: Prove oversight properties and compare with the monitor
+        if: runner.os == 'Linux'
+        run: bash lean/check.sh
+      - name: Compile, evaluate, adopt and roll back Factory scheduler source
+        run: |
+          rustup target add wasm32-unknown-unknown
+          python3 tests/policy-wasm-smoke.py
+          python3 tests/source-smoke.py
+          python3 tests/export-policy-smoke.py
+          python3 examples/closed-loop/evolution.py
+      - name: Build and exercise generated Rust tools and runtime integrations
+        run: |
+          python3 tests/runtime-wasm-smoke.py
+          python3 tests/runtime-adapters-smoke.py
+          python3 tests/runtime-cycle-smoke.py
+          python3 examples/closed-loop/runtime_tools.py
+
+  checks-macos:
+    name: checks (macos-15)
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps: *rust-ci-steps
