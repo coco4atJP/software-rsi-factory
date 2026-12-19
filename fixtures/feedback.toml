@@ -14,3 +14,16 @@ label = "書き出しで困ったことを報告"
 [ports.export.reasons]
 export-failed = "書き出せなかった"
 format-unavailable = "必要な形式を選べなかった"
+
+[ports.general]
+area = "product"
+label = "全体について報告"
+[ports.general.reasons]
+feature-request = "追加してほしい機能がある"
+performance-slow = "動作が遅く感じる"
+navigation-confusing = "操作の場所や次にやることが分かりにくい"
+unexpected-behavior = "想定していた動きと違った"
+
+[runtime]
+save = ["save-timeout", "write-rejected"]
+export = ["render-budget"]

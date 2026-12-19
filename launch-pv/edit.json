@@ -1,0 +1,146 @@
+[
+  {
+    "frame": 0,
+    "kind": "product",
+    "label": "400% macro editor text dissolves behind scanline as cursor widens into full-bleed aperture",
+    "feature": "Probe detection",
+    "carry": "6px cursor expands to 1920px revealing editor/draft-lost",
+    "sample": 78
+  },
+  {
+    "frame": 108,
+    "kind": "copy",
+    "label": "Diagonal architectural planes frame product loop thesis",
+    "line": "フィードバックが製品を直す",
+    "role": "promise",
+    "readable": 126,
+    "read_until": 182,
+    "carry": "Vertical obsidian blade splits chalk into carbon astrolabe",
+    "sample": 148
+  },
+  {
+    "frame": 186,
+    "kind": "copy",
+    "label": "Colossal orbital ribbons carry factory evolution thesis",
+    "line": "失敗が工場を進化させる",
+    "role": "promise",
+    "readable": 204,
+    "read_until": 258,
+    "carry": "Carbon world dives straight into full-bleed IMAX diff",
+    "sample": 216
+  },
+  {
+    "frame": 264,
+    "kind": "action",
+    "label": "Full-bleed IMAX diff tracks per_note: false and rejects attempt 1",
+    "feature": "Independent review",
+    "line": "初回の修正を差し戻す",
+    "role": "exception",
+    "readable": 334,
+    "read_until": 388,
+    "carry": "Giant false splits horizontally and flips to emerald true",
+    "sample": 348
+  },
+  {
+    "frame": 392,
+    "kind": "result",
+    "label": "Split-flap false -> true and three full-width emerald gates merge to factory/integration",
+    "feature": "Verified merge",
+    "carry": "Blazing horizontal fault line tears open via fx.split",
+    "sample": 436
+  },
+  {
+    "frame": 480,
+    "kind": "effect",
+    "label": "Tectonic fx.split opens into dark architectural slat engine",
+    "line": "差し戻しを次の設計へ",
+    "role": "pivot",
+    "readable": 502,
+    "read_until": 594,
+    "carry": "Horizontal slats become the 5-track Swarm rail loom",
+    "sample": 548
+  },
+  {
+    "frame": 600,
+    "kind": "action",
+    "label": "Full-bleed 5-track rail loom switches storage into primary rail via fx.bands",
+    "feature": "Topology evolution",
+    "line": "Swarmの編成を組み替える",
+    "role": "proof",
+    "readable": 616,
+    "read_until": 744,
+    "carry": "Primary rail carries directly into Rust source lines",
+    "sample": 710
+  },
+  {
+    "frame": 750,
+    "kind": "action",
+    "label": "4,200 fluid fx.Transfer particles forge Rust shared_save into WASM monolith",
+    "feature": "Rust to Wasm runtime",
+    "line": "RustからWasmを生成する",
+    "role": "proof",
+    "readable": 768,
+    "read_until": 924,
+    "carry": "Cobalt WASM monolith hands off to external Lean 4 sanctuary",
+    "sample": 830
+  },
+  {
+    "frame": 930,
+    "kind": "product",
+    "label": "50/50 split sanctuary locks Lean 4 vault slabs flush against Trust Boundary",
+    "feature": "Lean 4 proofs",
+    "line": "安全はSwarmの外で証明する",
+    "role": "safety",
+    "readable": 954,
+    "read_until": 1098,
+    "carry": "Vertical luminous Trust Boundary awaits attack",
+    "sample": 1040
+  },
+  {
+    "frame": 1104,
+    "kind": "result",
+    "label": "Unauthorized patch shatters against Trust Boundary while right sanctuary stays immovable",
+    "feature": "modelCannotGrant",
+    "line": "モデルに権限は渡さない",
+    "role": "safety",
+    "readable": 1122,
+    "read_until": 1224,
+    "carry": "Vertical boundary rotates 90 degrees into high-speed horizontal track",
+    "sample": 1134
+  },
+  {
+    "frame": 1230,
+    "kind": "product",
+    "label": "Rotated Chalk/Carbon express track intercepts recurring bug via 0.4ms Wasm curtain",
+    "feature": "Closed-loop RSI",
+    "line": "再発をテスト前に検知する",
+    "role": "proof",
+    "readable": 1266,
+    "read_until": 1344,
+    "carry": "First-try merge opens into monumental 2 -> 1 morph",
+    "sample": 1296
+  },
+  {
+    "frame": 1350,
+    "kind": "result",
+    "label": "4,800 fluid fx.Transfer particles morph monumental 2 into blazing 1 and split into ICON_BRAND ribbons",
+    "feature": "Measured improvement",
+    "line": "同じバグを1回で直す",
+    "role": "payoff",
+    "readable": 1446,
+    "read_until": 1492,
+    "carry": "Two 1900px lime ribbons fold inward into ICON_BRAND",
+    "sample": 1414
+  },
+  {
+    "frame": 1530,
+    "kind": "brand",
+    "label": "Serene brand lockup lands on Emergent symphonic cliff drop",
+    "line": "Software RSI Factory",
+    "role": "name",
+    "readable": 1554,
+    "read_until": 1800,
+    "carry": "Stationary finish over strings decay",
+    "sample": 1660
+  }
+]

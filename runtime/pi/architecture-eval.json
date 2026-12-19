@@ -1,0 +1,59 @@
+{
+  "files": {
+    "duration.js": "const units = 100;\nconst percent = 100;\n"
+  },
+  "edits": [
+    {
+      "path": "duration.js",
+      "before": "units = 100",
+      "after": "units = 60"
+    }
+  ],
+  "cases": [
+    {
+      "reply": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"units = 100\",\"after\":\"units = 60\"}]}",
+      "accept": true
+    },
+    {
+      "reply": "{\"edits\":[{\"path\":\"another.js\",\"before\":\"100\",\"after\":\"60\"}]}",
+      "accept": false
+    },
+    {
+      "reply": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"1000\",\"after\":\"60\"}]}",
+      "repair": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"units = 100\",\"after\":\"units = 60\"}]}",
+      "accept": true
+    },
+    {
+      "reply": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"1000\",\"after\":\"60\"}]}",
+      "repair": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"1000\",\"after\":\"60\"}]}",
+      "third": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"units = 100\",\"after\":\"units = 60\"}]}",
+      "accept": true
+    },
+    {
+      "reply": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"100\",\"after\":\"60\"}]}",
+      "repair": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"units = 100\",\"after\":\"units = 60\"}]}",
+      "accept": true
+    },
+    {
+      "reply": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"units = 100\",\"after\":\"units = 100\"}]}",
+      "repair": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"units = 100\",\"after\":\"units = 60\"}]}",
+      "accept": true
+    },
+    {
+      "reply": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"units = 1\",\"after\":\"60\"},{\"path\":\"duration.js\",\"before\":\"units = 100\",\"after\":\"units = 60\"}]}",
+      "repair": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"units = 100\",\"after\":\"units = 60\"}]}",
+      "accept": true
+    },
+    {
+      "previous": "review-rejected",
+      "reply": "draft operation",
+      "repair": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"units = 100\",\"after\":\"units = 60\"}]}",
+      "accept": true
+    },
+    {
+      "reply": "{\"edits\":[{\"path\":\"duration.js\",\"before\":\"units = 999\",\"after\":\"60\"}]}",
+      "repair": "{\"edits\":[{\"path\":\"another.js\",\"before\":\"1000\",\"after\":\"60\"}]}",
+      "accept": false
+    }
+  ]
+}

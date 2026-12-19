@@ -1,0 +1,32 @@
+[Unit]
+Description=Independent Factory progress monitor
+Wants=factory-auditor.service
+After=factory-auditor.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=software-factory-monitor
+Group=software-factory
+WorkingDirectory=/opt/software-rsi-factory
+RuntimeDirectory=factory-monitor
+RuntimeDirectoryMode=0755
+ExecStart=/opt/software-rsi-factory/factory-monitor watch --control /etc/software-rsi-factory/monitor --heartbeat /var/lib/software-rsi-factory/heartbeat.json --permit /run/factory-monitor/permit.json --max-age 300 --audit-permit /var/lib/factory-auditor/permit.json
+Restart=on-failure
+RestartSec=2
+UMask=0027
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+PrivateTmp=true
+PrivateNetwork=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+MemoryMax=128M
+TasksMax=8
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="t">
+<title id="t">Software RSI Factory — Launch film, 30 seconds</title>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0b1113"/><stop offset="1" stop-color="#17282c"/></linearGradient>
+ <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M34 0H0V34" fill="none" stroke="#9ee2dc" stroke-opacity=".11"/></pattern>
+ <linearGradient id="rail"><stop stop-color="#507472"/><stop offset="1" stop-color="#9ef1d5"/></linearGradient>
+</defs>
+<rect width="1200" height="340" rx="16" fill="url(#bg)"/>
+<path d="M650 1h532q17 0 17 17v304q0 17-17 17H556Z" fill="url(#grid)"/>
+<rect x="1" y="1" width="1198" height="338" rx="15" fill="none" stroke="#356462"/>
+<g fill="none" stroke="url(#rail)" stroke-width="1.5">
+ <path d="M714 76h223l90 57h98M686 120h218l91 54h130M663 165h222l92 53h148M636 211h232l95 50h162"/>
+ <path d="M730 273h112l80-56M736 72v203M1118 79v210" opacity=".34"/>
+</g>
+<g fill="#a2f1d8"><circle cx="937" cy="76" r="4"/><circle cx="904" cy="120" r="4"/><circle cx="977" cy="218" r="4"/><circle cx="963" cy="261" r="4"/></g>
+<circle cx="980" cy="170" r="60" fill="#14282a" stroke="#a2f1d8" stroke-width="2"/>
+<circle cx="980" cy="170" r="51" fill="none" stroke="#a2f1d8" stroke-opacity=".3"/>
+<path d="M969 151l32 19-32 19Z" fill="#a2f1d8"/>
+<g font-family="system-ui, sans-serif">
+ <text x="64" y="70" font-size="15" font-weight="650" fill="#a2f1d8" letter-spacing="4">MU HACKATHON / 26.12</text>
+ <text x="58" y="155" font-size="69" font-weight="700" fill="#eef6f4" letter-spacing="-3">Software</text>
+ <text x="58" y="232" font-size="82" font-weight="760" fill="#eef6f4" letter-spacing="-3">RSI Factory</text>
+ <text x="64" y="287" font-size="16" font-weight="650" fill="#a2f1d8" letter-spacing="4">LAUNCH FILM / 00:30</text>
+</g>
+</svg>

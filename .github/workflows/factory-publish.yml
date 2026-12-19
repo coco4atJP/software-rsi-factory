@@ -1,0 +1,170 @@
+name: Publish tested Factory release
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: "Run ID shown in the candidate run summary"
+        required: true
+        type: string
+      version:
+        description: "Exact tag shown in the candidate run summary"
+        required: true
+        type: string
+      sha256:
+        description: "Exact SHA-256 shown in the candidate run summary"
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: factory-binary-manual-publish
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    # Private personal repositories may not support environment reviewers.
+    # The authenticated owner-only dispatch is the explicit approval.
+    if: >-
+      github.ref_type == 'branch' &&
+      github.ref_name == github.event.repository.default_branch &&
+      github.actor_id == github.repository_owner_id &&
+      github.event.sender.id == github.event.repository.owner.id &&
+      github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      source-sha: ${{ steps.resolve.outputs.source_sha }}
+      artifact-id: ${{ steps.resolve.outputs.artifact_id }}
+    steps:
+      - name: Resolve the exact successful candidate and immutable artifact
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          CANDIDATE: ${{ inputs.candidate_run }}
+          VERSION: ${{ inputs.version }}
+          DIGEST: ${{ inputs.sha256 }}
+        shell: bash
+        run: |
+          [[ "$CANDIDATE" =~ ^[1-9][0-9]{0,19}$ ]]
+          [[ "$VERSION" =~ ^factory-v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$ ]]
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          workflow=$(gh api "repos/$GH_REPO/actions/workflows/factory-release.yml" --jq '.id')
+          run=$(gh api "repos/$GH_REPO/actions/runs/$CANDIDATE")
+          sha=$(jq -er --arg branch "$DEFAULT_BRANCH" --arg repo "$GH_REPO" --argjson workflow "$workflow" '
+            select(.workflow_id == $workflow and .event == "workflow_dispatch" and .status == "completed" and .conclusion == "success"
+              and .head_branch == $branch and .head_repository.full_name == $repo and .path == ".github/workflows/factory-release.yml") | .head_sha' <<<"$run")
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          attempt=$(jq -er '.run_attempt' <<<"$run")
+          [[ "$attempt" =~ ^[1-9][0-9]*$ ]]
+          name="factory-linux-x86_64-$attempt"
+          artifact=$(gh api "repos/$GH_REPO/actions/runs/$CANDIDATE/artifacts?per_page=100&name=$name" |
+            jq -er --arg name "$name" '[.artifacts[] | select(.name == $name and .expired == false)] | select(length == 1) | .[0].id')
+          [[ "$artifact" =~ ^[1-9][0-9]{0,19}$ ]]
+          printf 'source_sha=%s\nartifact_id=%s\n' "$sha" "$artifact" >> "$GITHUB_OUTPUT"
+
+  production:
+    needs: authorize
+    # Failed-job reruns may reuse the successful authorization job.
+    if: >-
+      github.ref_type == 'branch' &&
+      github.ref_name == github.event.repository.default_branch &&
+      github.actor_id == github.repository_owner_id &&
+      github.event.sender.id == github.event.repository.owner.id &&
+      github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download approved artifact without checking out or executing product code
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.authorize.outputs.artifact-id }}
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.candidate_run }}
+          path: candidate
+          merge-multiple: true
+      - name: Publish the exact verified bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+          DIGEST: ${{ inputs.sha256 }}
+          SOURCE_SHA: ${{ needs.authorize.outputs.source-sha }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+        run: |
+          set -euo pipefail
+          cd candidate
+          asset=factory-linux-x86_64.tar.gz
+          [[ "$VERSION" =~ ^factory-v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$ ]]
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ && "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          for file in "$asset" commit.txt version.txt; do
+            if [ -L "$file" ] || [ ! -f "$file" ]; then
+              printf 'Expected a regular candidate file: %s\n' "$file" >&2
+              exit 1
+            fi
+          done
+          test "$(cat commit.txt)" = "$SOURCE_SHA"
+          test "$(cat version.txt)" = "$VERSION"
+          checksum=$(shasum -a 256 "$asset")
+          test "${checksum%% *}" = "$DIGEST"
+          [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ ]]
+          notes="Factory candidate run $GH_REPO/$CANDIDATE_RUN; tag $VERSION; commit $SOURCE_SHA; SHA-256 $DIGEST."
+          load_release() {
+            gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" \
+              | jq -ce --arg version "$VERSION" '[.[][] | select(.tag_name == $version)] | if length <= 1 then (.[0] // {}) else error("multiple matching releases") end'
+          }
+          check_release() {
+            jq -e --arg tag "$VERSION" --arg notes "$notes" \
+              '.tag_name == $tag and .name == $tag and .body == $notes and .prerelease == false' <<<"$1" >/dev/null
+          }
+          read_tag() {
+            gh api "repos/$GH_REPO/git/matching-refs/tags/$VERSION" \
+              | jq -r --arg ref "refs/tags/$VERSION" '.[] | select(.ref == $ref) | [.object.type,.object.sha] | join(":")'
+          }
+          release=$(load_release)
+          if [[ "$release" != '{}' ]]; then
+            check_release "$release"
+          fi
+          # Never replace a tag or adopt an unrelated draft/version.
+          tag=$(read_tag)
+          if [[ -z "$tag" && "$release" == '{}' ]]; then
+            tag=$(gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$VERSION" -f sha="$SOURCE_SHA" --jq '.object | [.type,.sha] | join(":")')
+          fi
+          test "$tag" = "commit:$SOURCE_SHA"
+          if [[ "$release" == '{}' ]]; then
+            gh release create "$VERSION" --draft --verify-tag --title "$VERSION" --notes "$notes"
+            release=$(load_release)
+            check_release "$release"
+          fi
+          rid=$(jq -er '.id' <<<"$release")
+          is_draft=$(jq -r '.draft' <<<"$release")
+          assets=$(gh api "repos/$GH_REPO/releases/$rid/assets")
+          if [[ "$is_draft" == true ]] && jq -e 'type == "array" and length == 0' <<<"$assets" >/dev/null; then
+            gh release upload "$VERSION" "$asset"
+            assets=$(gh api "repos/$GH_REPO/releases/$rid/assets")
+          fi
+          # No overwrite and no publishing unexpected attachments.
+          jq -e --arg name "$asset" --arg digest "sha256:$DIGEST" \
+            'length == 1 and .[0].name == $name and .[0].digest == $digest and .[0].state == "uploaded"' <<<"$assets" >/dev/null
+          test "$(read_tag)" = "commit:$SOURCE_SHA"
+          current=$(load_release)
+          check_release "$current"
+          test "$(jq -er '.id' <<<"$current")" = "$rid"
+          if [[ "$(jq -r '.draft' <<<"$current")" == true ]]; then
+            gh api --method PATCH "repos/$GH_REPO/releases/$rid" -F draft=false -f make_latest=false --jq '.html_url'
+          fi
+          final=$(load_release)
+          check_release "$final"
+          test "$(jq -er '.id' <<<"$final")" = "$rid"
+          test "$(read_tag)" = "commit:$SOURCE_SHA"
+          test "$(jq -c '.draft' <<<"$final")" = false
+          gh api "repos/$GH_REPO/releases/$rid/assets" | jq -e --arg name "$asset" --arg digest "sha256:$DIGEST" \
+            'length == 1 and .[0].name == $name and .[0].digest == $digest and .[0].state == "uploaded"' >/dev/null
+          jq -er '.html_url' <<<"$final"

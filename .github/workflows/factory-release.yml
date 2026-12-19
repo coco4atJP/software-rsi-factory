@@ -1,0 +1,117 @@
+name: Build Factory release candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New release tag (factory-vMAJOR.MINOR.PATCH)"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: factory-binary-manual-release
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    if: github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Validate version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^factory-v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$ ]]
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Verify the selected source and build
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          cargo fmt --all -- --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          node --test tests/*.test.mjs
+          cargo build --locked
+          bash lean/check.sh
+          rustup target add wasm32-unknown-unknown
+          python3 tests/policy-wasm-smoke.py
+          python3 tests/source-smoke.py
+          python3 tests/export-policy-smoke.py
+          python3 tests/board-smoke.py
+          python3 tests/board-model-smoke.py
+          python3 tests/topology-smoke.py
+          cargo build --release --locked
+      - name: Smoke-test and freeze the actual built binary
+        id: freeze
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p bundle package/deploy package/docs package/workers package/scripts package/runtime/pi package/fixtures
+          install -m 0755 target/release/factory target/release/factory-monitor target/release/factory-auditor package/
+          install -m 0755 workers/{audit_model,board_model,topology_model,policy_wasm,source_model}.py package/workers/
+          install -m 0755 workers/runtime_{wasm,decision,pi,model}.py package/workers/
+          install -m 0644 workers/{policy,runtime}_wasm.mjs package/workers/
+          install -m 0755 scripts/export-policy.py package/scripts/
+          mkdir -p package/swarm package/lean
+          install -m 0644 swarm/{policy,runtime}.rs package/swarm/
+          install -m 0644 lean/{FactorySafety.lean,lean-toolchain} package/lean/
+          install -m 0755 workers/monitor_decision_model.py workers/strategy_model.py workers/delivery_model.py package/workers/
+          install -m 0644 deploy/factory{-monitor,-cycle,-auditor}.service package/deploy/
+          install -m 0644 docs/{cycle,delivery,delivery-model,monitor,strategy-model,closed-loop-demo,audit,proofs,policy-wasm,source,board,topology,runtime,runtime-adapters}.md package/docs/
+          mkdir -p package/examples/closed-loop
+          install -m 0644 examples/closed-loop/*.py package/examples/closed-loop/
+          install -m 0755 workers/basket_solver.py workers/basket_chat_model.py workers/basket_swarm_model.py workers/issue_decision_model.py package/workers/
+          install -m 0644 workers/model_http.py package/workers/
+          install -m 0644 deploy/factory{,-dashboard,-dashboard-proxy,-pilot}.service package/deploy/
+          install -m 0644 docs/vm.md docs/factory-execution.md docs/decision-model.md package/docs/
+          install -m 0644 fixtures/decision-signals.toml package/fixtures/
+          install -m 0755 scripts/pi-runtime.py package/scripts/
+          install -m 0644 runtime/pi/{package.json,package-lock.json,LICENSE.Pi} package/runtime/pi/
+          install -m 0755 scripts/{setup-factory,harness-rsi}.py package/scripts/
+          install -m 0755 workers/{grade_model,resident_model}.py package/workers/
+          install -m 0644 workers/{pi_harness,pi_architecture,pi_evolution}.py package/workers/
+          install -m 0755 workers/browser_probe.py package/workers/
+          install -m 0644 runtime/pi/architecture-eval.json package/runtime/pi/
+          mkdir -p package/tester
+          install -m 0644 tester/{explorer.mjs,dexter.mjs,package.json,package-lock.json} package/tester/
+          install -m 0644 docs/{explorer,browser-cycle,dexter,pi-architecture}.md package/docs/
+          install -m 0644 runtime/pi/harness-eval.json package/runtime/pi/
+          install -m 0644 docs/{setup,grades,resident-swarm,recurrence,harness-rsi,operator,cycle-recovery}.md package/docs/
+          tar -C package --sort=name --mtime="@$(git show -s --format=%ct)" --owner=0 --group=0 --numeric-owner -cf - . | gzip -n > bundle/factory-linux-x86_64.tar.gz
+          mkdir extracted
+          tar -xzf bundle/factory-linux-x86_64.tar.gz -C extracted
+          python3 extracted/examples/closed-loop/demo.py --factory "$PWD/extracted/factory"
+          python3 extracted/examples/closed-loop/evolution.py --factory "$PWD/extracted/factory"
+          python3 extracted/scripts/setup-factory.py init --example clock --out "$RUNNER_TEMP/check-clock" --model offline
+          python3 extracted/scripts/setup-factory.py doctor "$RUNNER_TEMP/check-clock"
+          python3 extracted/examples/closed-loop/runtime_tools.py --factory "$PWD/extracted/factory"
+          python3 tests/audit-smoke.py "$PWD/extracted/factory"
+          bash tests/pilot-service-smoke.sh "$PWD/extracted/factory" "$PWD/extracted/workers/basket_solver.py"
+          python3 tests/decision-model-smoke.py "$PWD/extracted/factory" "$PWD/extracted/workers/issue_decision_model.py"
+          sha256sum bundle/factory-linux-x86_64.tar.gz | awk '{print "digest="$1}' >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$GITHUB_SHA" > bundle/commit.txt
+          printf '%s\n' "$VERSION" > bundle/version.txt
+      - name: Store the immutable candidate
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: factory-linux-x86_64-${{ github.run_attempt }}
+          path: bundle/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Show what production would publish
+        env:
+          DIGEST: ${{ steps.freeze.outputs.digest }}
+          VERSION: ${{ inputs.version }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          printf '### Factory release candidate\n- Candidate run ID: `%s`\n- Version: `%s`\n- Commit: `%s`\n- SHA-256: `%s`\n- [Exact tested candidate](%s)\n' "$GITHUB_RUN_ID" "$VERSION" "$GITHUB_SHA" "$DIGEST" "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
